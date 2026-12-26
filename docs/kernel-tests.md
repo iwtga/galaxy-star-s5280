@@ -1,6 +1,6 @@
 # Running a self-built kernel on the GT-S5280
 
-A kernel built from source starts on this phone, with screen console, eMMC and USB working.
+A kernel built from source starts on this phone, with screen console, touch, eMMC and USB working.
 It is Samsung's vendor kernel (3.0.8) with small fixes, not mainline Linux. Tested on one phone.
 
 ## What was needed
@@ -31,7 +31,7 @@ echo dmesg | testkit/tsh.py
 ```
 
 This overwrites the RECOVERY partition; stock Android restores its own recovery on a later normal boot.
-The phone returns to Android after 150 seconds. **Keep the stock recovery image and working buttons at hand.**
+The phone shows a touch test and returns to Android after 5 minutes. **Keep the stock recovery image and working buttons at hand.**
 
 ## Results
 
@@ -45,8 +45,15 @@ The phone returns to Android after 150 seconds. **Keep the stock recovery image 
 Do not test the 3.0.101 source from RECOVERY as it is. The cause of its freeze is unknown. The old postmarketOS
 port linked to that commit and was also reported stuck at the logo; whether the cause is the same is not known.
 
-Under the working kernel, the `ist30xx` touch and `k3dh` accelerometer drivers register input devices, but touch
-and motion data were not tested. Wi-Fi, sound, camera and modem were not tested.
+Under the working kernel, with the test program in `testkit/init.c`:
+
+| Part | Result |
+|---|---|
+| Screen, eMMC detection, USB serial | work |
+| Touch (`ist30xx`, multitouch protocol B, 0..240 x 0..320) | works; five targets hit within 10 pixels per axis |
+| Menu, Home, Back | work (key codes 139, 102, 158) |
+| Accelerometer (`k3dh`) | driver registers; data not tested |
+| Wi-Fi, sound, camera, modem | not tested |
 
 ## Watchdog: getting back without buttons
 
@@ -63,7 +70,8 @@ for a normal boot and arms the PMIC watchdog in the board's `init_early`:
 | `0x82000044`, `0x82000040` | high, low 16 bits | timeout in 32768 Hz ticks |
 | `0x82000048` | set bit 1 | start |
 
-Set by hand to 10 s from a running system, it reset the phone after 10 s and Android started. It cannot help if a
+Set by hand to 10 s from a running system, it reset the phone after 10 s and Android started. The test program keeps
+resetting it to 60 s, so a hang there also ends in Android. It cannot help if a
 kernel freezes before `init_early`.
 
 ## Boot details
