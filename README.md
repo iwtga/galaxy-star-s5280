@@ -75,6 +75,7 @@ The hardware details were read from a stock phone over adb, without root. Items 
 
 - [Flashing from Linux](docs/flashing-on-linux.md): Heimdall workaround, TWRP, and a warning about frozen images
 - [Running a self-built kernel](docs/kernel-tests.md): what was needed, how to repeat it, and a warning
+- [Headless Linux](docs/headless-linux.md): a small system in RAM, used over USB (shell, network, status page)
 - [LCD panels](docs/lcd-panels.md): the two panel types and their setup
 - [Storage fault](docs/storage-fault.md): unreliable eMMC reads
 

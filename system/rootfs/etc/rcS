@@ -1,0 +1,23 @@
+#!/bin/busybox sh
+# Runs once at boot, from RAM. Nothing here mounts or writes the phone's storage.
+B=/bin/busybox
+$B mount -t devtmpfs devtmpfs /dev; $B mkdir -p /dev/pts
+$B mount -t proc proc /proc; $B mount -t sysfs sysfs /sys
+$B mount -t tmpfs -o mode=1777 tmpfs /tmp; $B mount -t devpts devpts /dev/pts
+$B --install -s /bin
+export PATH=/bin
+hostname galaxystar; ifconfig lo up
+date +%s > /tmp/boot; echo 60 > /tmp/minutes      # back to Android after this many minutes, 0 = never
+U=/sys/class/android_usb/android0
+echo 0 > $U/enable
+echo 1D6B > $U/idVendor; echo 0104 > $U/idProduct
+echo linux > $U/iManufacturer; echo GT-S5280-linux > $U/iProduct; echo S5280TEST > $U/iSerial
+echo 1 > $U/f_acm/instances; echo 02:52:80:00:00:02 > $U/f_rndis/ethaddr
+echo 239 > $U/bDeviceClass; echo 2 > $U/bDeviceSubClass; echo 1 > $U/bDeviceProtocol
+echo rndis,acm > $U/functions; echo 1 > $U/enable
+sleep 1
+for i in rndis0 usb0; do [ -d /sys/class/net/$i ] && break; done
+ifconfig $i 10.52.80.1 netmask 255.255.255.0 up
+# No router or DNS is offered, so the computer keeps its own internet connection.
+printf 'start 10.52.80.2\nend 10.52.80.2\nmax_leases 1\ninterface %s\nlease_file /tmp/leases\noption subnet 255.255.255.0\noption lease 3600\n' $i > /tmp/udhcpd.conf
+touch /tmp/leases

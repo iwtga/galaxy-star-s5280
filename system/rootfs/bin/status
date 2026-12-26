@@ -1,0 +1,15 @@
+#!/bin/sh
+# Text status screen; stops drawing while the screen is off.
+screen on
+while :; do
+  if [ -f /tmp/screen_until ]; then
+    [ "$(cut -d. -f1 /proc/uptime)" -ge "$(cat /tmp/screen_until)" ] && screen off
+    { printf '\033[H\033[?25l\n Galaxy Star Linux\033[K\n %s\033[K\n\n' "$(uname -r)"
+      info | sed 's/^/ /; s/$/\x1b[K/'
+      printf '\n http://10.52.80.1\033[K\n\n'
+      [ -f /tmp/message ] && sed 's/^/ /; s/$/\x1b[K/' /tmp/message
+      printf '\033[J'; } > /dev/tty1
+    echo 0,0 > /sys/class/graphics/fb0/pan
+  fi
+  sleep 2
+done

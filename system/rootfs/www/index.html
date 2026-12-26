@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Galaxy Star Linux</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.4rem 1.5rem}dt{color:#555}dd{margin:0;font-weight:600}
+@media(prefers-color-scheme:dark){body{color:#eee;background:#16181c}dt{color:#aaa}}</style>
+<h1>Galaxy Star Linux</h1><p id="s" role="status">Loading…</p><dl id="d"></dl>
+<script>
+async function go(){const s=document.getElementById('s'),d=document.getElementById('d');
+ try{const j=await(await fetch('/cgi-bin/status')).json();
+  const r=[['Running for',Math.floor(j.uptime_s/60)+' min'],['Load',j.load],['Memory free',Math.round(j.mem_free_kb/1024)+' of '+Math.round(j.mem_total_kb/1024)+' MB'],['Battery',j.battery_percent+'% ('+j.battery_status+')'],['Kernel',j.kernel]];
+  d.replaceChildren(...r.flatMap(([a,b])=>{const t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;return[t,v]}));s.textContent='Connected over USB';
+ }catch(e){s.textContent='The phone is not answering. Check the USB cable.'}}
+go();setInterval(go,5000);
+</script></html>

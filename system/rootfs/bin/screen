@@ -1,0 +1,8 @@
+#!/bin/sh
+# screen on [seconds] | screen off
+L=/sys/class/backlight/panel/brightness
+case $1 in
+  on) echo $(($(cut -d. -f1 /proc/uptime) + ${2:-60})) > /tmp/screen_until; echo 160 > $L;;
+  off) rm -f /tmp/screen_until; echo 0 > $L;;
+  *) echo "usage: screen on [seconds] | off";;
+esac

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Restart into Android.
+sync; reboot -f

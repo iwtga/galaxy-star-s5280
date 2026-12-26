@@ -1,0 +1,6 @@
+#!/bin/sh
+# POST text here to show it on the phone: curl -d 'hello' http://10.52.80.1/cgi-bin/say
+printf 'Content-Type: text/plain\r\n\r\n'
+[ "$REQUEST_METHOD" = POST ] || { echo "send text with POST"; exit; }
+n=${CONTENT_LENGTH:-0}; case $n in *[!0-9]*) n=0;; esac; [ "$n" -gt 1000 ] && n=1000
+head -c "$n" | say; echo shown

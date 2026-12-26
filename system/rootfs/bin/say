@@ -1,0 +1,4 @@
+#!/bin/sh
+# Show text on the phone's screen. Usage: say TEXT, or pipe text into it.
+{ [ $# -gt 0 ] && echo "$*" || cat; } | tr -cd '\n\040-\176' | fold -w 28 | head -n 20 > /tmp/message.new
+mv /tmp/message.new /tmp/message; screen on

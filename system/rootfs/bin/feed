@@ -1,0 +1,8 @@
+#!/bin/sh
+# Keep the PMIC watchdog at 60 s. If this stops, the phone resets into Android. Also applies the time limit.
+while :; do
+  devmem 0x82000060 32 0xE551; devmem 0x82000044 32 30; devmem 0x82000040 32 0; devmem 0x82000060 32 0x1AAE
+  m=$(cat /tmp/minutes); s=$(cut -d. -f1 /proc/uptime)
+  [ "$m" -gt 0 ] && [ "$s" -ge $((m * 60)) ] && android
+  sleep 15
+done

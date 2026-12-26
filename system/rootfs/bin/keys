@@ -1,0 +1,4 @@
+#!/bin/sh
+# Any physical button lights the screen for 60 seconds.
+while dd if=/dev/input/event0 of=/dev/null bs=16 count=1 2> /dev/null; do screen on; sleep 1; done
+sleep 5

@@ -1,0 +1,6 @@
+#!/bin/sh
+b=/sys/class/power_supply/battery
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+printf '{"uptime_s":%s,"load":%s,"mem_total_kb":%s,"mem_free_kb":%s,"battery_percent":%s,"battery_status":"%s","kernel":"%s"}\n' \
+  "$(cut -d. -f1 /proc/uptime)" "$(cut -d' ' -f1 /proc/loadavg)" "$(awk '/^MemTotal/{print $2}' /proc/meminfo)" \
+  "$(awk '/^MemFree/{print $2}' /proc/meminfo)" "$(cat $b/capacity)" "$(cat $b/status)" "$(uname -r)"

@@ -1,0 +1,6 @@
+#!/bin/sh
+b=/sys/class/power_supply/battery; m=$(cat /tmp/minutes)
+echo "up $(($(cut -d. -f1 /proc/uptime) / 60)) min"
+free | awk '/^Mem/{printf "memory %d of %d MB used\n", $3/1024, $2/1024}'
+echo "battery $(cat $b/capacity)% $(cat $b/status)"
+[ "$m" -gt 0 ] && echo "Android after $m min" || echo "staying until 'android'"
