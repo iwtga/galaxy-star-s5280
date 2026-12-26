@@ -9,6 +9,7 @@ It is Samsung's vendor kernel (3.0.8) with small fixes, not mainline Linux. Test
 |---|---|
 | Freeze early in boot when built with gcc 4.7 | `-mno-unaligned-access` in `arch/arm/Makefile` |
 | Console text full of gaps | Flush the framebuffer from the CPU caches in `sprd_lcdc_refresh()` |
+| Red and blue swapped in programs that trust the driver | Report ABGR (red 0, green 8, blue 16) in `sprdfb_main.c`, matching the controller setup |
 | Two build errors with this compiler | `.fpu neon` in `arch_asm.S`; normal return in `sc8810_read_cpsr()` |
 
 All are in `kernel/stock-uni.patch`. The same source and config froze without the compiler flag and started
@@ -18,6 +19,10 @@ because the panel keeps its last picture until refreshed.
 Before the cache flush, pixels still in the CPU cache showed as gaps:
 
 <img src="../images/console-before-cache-fix.jpg" width="240" alt="Console text with missing horizontal strips">
+
+With all fixes, the touch test shows correct colours:
+
+<img src="../images/touch-test.jpg" width="280" alt="Touch test with labelled red, green and blue bars, red targets and a finger-drawn yellow line">
 
 ## Try it
 
@@ -31,7 +36,8 @@ echo dmesg | testkit/tsh.py
 ```
 
 This overwrites the RECOVERY partition; stock Android restores its own recovery on a later normal boot.
-The phone shows a touch test and returns to Android after 5 minutes. **Keep the stock recovery image and working buttons at hand.**
+The phone shows a touch test and returns to Android after 5 minutes. If the stock recovery menu
+opens instead, Android restored it first: reboot and run the script again. **Keep the stock recovery image and working buttons at hand.**
 
 ## Results
 
@@ -51,7 +57,7 @@ Under the working kernel, with the test program in `testkit/init.c`:
 |---|---|
 | Screen, eMMC detection, USB serial | work |
 | Touch (`ist30xx`, multitouch protocol B, 0..240 x 0..320) | works; five targets hit within 10 pixels per axis |
-| Menu, Home, Back | work (key codes 139, 102, 158) |
+| Menu, Home, Back, volume down, volume up | work (key codes 139, 102, 158, 114, 115) |
 | Accelerometer (`k3dh`) | driver registers; data not tested |
 | Wi-Fi, sound, camera, modem | not tested |
 

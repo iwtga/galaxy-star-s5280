@@ -53,6 +53,7 @@ static void feed(void){static volatile uint32_t *w;if(!w)w=reg(0x82000000);if(!w
 static struct fb_var_screeninfo vi;static struct fb_fix_screeninfo fi;static int fb=-1;
 static void box(int x,int y,int h,uint32_t c){uint32_t l[64];int x0=x-h,x1=x+h;if(x0<0)x0=0;if(x1>=(int)vi.xres)x1=vi.xres-1;if(x1<x0||x1-x0>=64)return;
  for(int i=0;i<=x1-x0;i++)l[i]=c;for(int v=y-h;v<=y+h;v++)if(v>=0&&v<(int)vi.yres)pwrite(fb,l,(x1-x0+1)*4,(off_t)(v+vi.yoffset)*fi.line_length+x0*4);}
+static uint32_t rgb(int r,int g,int b){return 0xff000000u*(vi.red.offset<24&&vi.blue.offset<24&&vi.green.offset<24)|(uint32_t)r<<vi.red.offset|(uint32_t)g<<vi.green.offset|(uint32_t)b<<vi.blue.offset;}
 static void pan(void){int d=open("/sys/class/graphics/fb0/pan",O_WRONLY);if(d>=0){write(d,"0,0",3);close(d);}}
 static void screen(void){
  static const short T[5][2]={{30,100},{210,100},{120,180},{30,270},{210,270}};
@@ -64,7 +65,9 @@ static void screen(void){
   ioctl(d,EVIOCGNAME(sizeof nm),nm);if(strstr(nm,"accel")){close(d);continue;}
   if(!ioctl(d,EVIOCGABS(ABS_MT_POSITION_X),&ax)&&ax.maximum>0&&!ioctl(d,EVIOCGABS(ABS_MT_POSITION_Y),&ay)&&tc<0)tc=n;
   dprintf(o,"device %d %s x 0..%d y 0..%d%s\n",i,nm,ax.maximum,ay.maximum,tc==n?" TOUCH":"");p[n].fd=d;p[n++].events=POLLIN;}
- for(int i=0;i<5;i++)box(T[i][0],T[i][1],12,0xffff0000);
+ for(int i=0;i<5;i++)box(T[i][0],T[i][1],12,rgb(255,0,0));
+ dprintf(o,"offsets r%d g%d b%d\n",vi.red.offset,vi.green.offset,vi.blue.offset);
+ dprintf(c,"\033[6;1H  RED      GREEN     BLUE");for(int i=0;i<3;i++)for(int w=-24;w<=24;w+=6)box(30+i*82+w+6,60,5,rgb(i==0?255:0,i==1?255:0,i==2?255:0));
  pan();
  for(;;){struct timespec t;struct input_event e;int dirty=0;
   poll(p,n,250);
@@ -77,9 +80,9 @@ static void screen(void){
    else if(e.type==EV_SYN&&e.code==SYN_REPORT&&down&&x>=0&&y>=0){
     if(lx<0){lx=x;ly=y;dprintf(o,"touch %d,%d\n",x,y);}
     int s=abs(x-lx)>abs(y-ly)?abs(x-lx):abs(y-ly);if(s<1)s=1;
-    for(int i=0;i<=s;i++)box(lx+(x-lx)*i/s,ly+(y-ly)*i/s,2,0xffffff00);
+    for(int i=0;i<=s;i++)box(lx+(x-lx)*i/s,ly+(y-ly)*i/s,2,rgb(255,255,0));
     lx=x;ly=y;events++;dirty=1;
-    for(int i=0;i<5;i++)if(!hit[i]&&abs(x-T[i][0])<=20&&abs(y-T[i][1])<=20){hit[i]=1;left--;box(T[i][0],T[i][1],12,0xff00ff00);dprintf(o,"target %d hit at %d,%d wanted %d,%d\n",i,x,y,T[i][0],T[i][1]);
+    for(int i=0;i<5;i++)if(!hit[i]&&abs(x-T[i][0])<=20&&abs(y-T[i][1])<=20){hit[i]=1;left--;box(T[i][0],T[i][1],12,rgb(0,255,0));dprintf(o,"target %d hit at %d,%d wanted %d,%d\n",i,x,y,T[i][0],T[i][1]);
      if(!left)dprintf(c,"\033[3;1H Touch works! Now draw.   ");}}}
   clock_gettime(CLOCK_MONOTONIC,&t);int s=LIMIT-(int)t.tv_sec;if(s!=last){last=s;dprintf(c,"\033[1;1H Android in %d s, reports %d  ",s,events);dirty=1;}
   if(dirty)pan();}}

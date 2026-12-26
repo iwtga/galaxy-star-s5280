@@ -15,5 +15,8 @@ while dl; do sleep 0.3; done
 timeout 100 adb -s "$S" wait-for-usb-device || exit 1
 for _ in 1 2 3 4 5; do timeout 6 adb -s "$S" reboot recovery && break; sleep 0.3; done
 for _ in $(seq 45); do
+  # Android restores its own recovery during boot; if it was faster, leave that menu and let the user retry.
+  R=$(adb devices | awk '$2=="recovery"{print $1; exit}')
+  [ -n "$R" ] && { echo "stock recovery opened instead (Android restored it first); returning to Android, run this again"; adb -s "$R" reboot; exit 3; }
   python3 "$HERE/tsh.py" port > /dev/null 2>&1 && { sleep 1; printf '%s\n' 'cat /proc/version' 'cat /proc/uptime' 'cat /tmp/init.txt' | python3 "$HERE/tsh.py" 15; exit 0; }; sleep 1
 done; echo "test system did not appear on USB; wait 3 minutes for the watchdog"; exit 2

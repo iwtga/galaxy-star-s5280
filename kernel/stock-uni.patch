@@ -114,3 +114,25 @@ index 1bef3737..a788c606 100644
  	lcdc.vsync_done = 0;
  
  #ifdef LCD_UPDATE_PARTLY
+diff --git a/drivers/video/spreadtrum/sprdfb_main.c b/drivers/video/spreadtrum/sprdfb_main.c
+index 8dbf05d0..37dd6dea 100644
+--- a/drivers/video/spreadtrum/sprdfb_main.c
++++ b/drivers/video/spreadtrum/sprdfb_main.c
+@@ -212,13 +212,14 @@ static void setup_fb_info(struct sprdfb_device *dev)
+ 
+ 	/* only support two pixel format */
+ 	if (dev->bpp == 32) { /* ABGR */
+-		fb->var.red.offset     = 24;
++		/* The controller is set to ABGR: red is the lowest byte. */
++		fb->var.red.offset     = 0;
+ 		fb->var.red.length     = 8;
+ 		fb->var.red.msb_right  = 0;
+-		fb->var.green.offset   = 16;
++		fb->var.green.offset   = 8;
+ 		fb->var.green.length   = 8;
+ 		fb->var.green.msb_right = 0;
+-		fb->var.blue.offset    = 8;
++		fb->var.blue.offset    = 16;
+ 		fb->var.blue.length    = 8;
+ 		fb->var.blue.msb_right = 0;
+ 	} else {
