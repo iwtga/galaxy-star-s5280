@@ -1,6 +1,6 @@
 # Samsung Galaxy Star (single SIM) GT-S5280: hardware notes
 
-Read from a stock phone over adb, without root. Items marked *unconfirmed* are inferred.
+The hardware details were read from a stock phone over adb, without root. Items marked *unconfirmed* are inferred.
 
 | Item | Value |
 |---|---|
@@ -44,7 +44,7 @@ Read from a stock phone over adb, without root. Items marked *unconfirmed* are i
 | mmcblk0p20 | CSC | 524288 | /cache |
 | mmcblk0p21 | system | 917504 | /system |
 | mmcblk0p22 | HIDDEN | 131072 |  |
-| mmcblk0p23 | ? | 5120 |  |
+| mmcblk0p23 | DSP_BACKUP | 5120 |  |
 | mmcblk0p24 | MODEM | 10240 |  |
 | mmcblk0p25 | userdata | 2121728 | /data |
 | mmcblk0p26 | PIT | 8 |  |
@@ -66,3 +66,15 @@ Read from a stock phone over adb, without root. Items marked *unconfirmed* are i
 - Linux depends on VLX for the modem link and some virtual devices (see `XIRQ` entries), so a mainline
   kernel would need to boot natively or handle that hypervisor. *Unconfirmed* which is practical.
 - Raw data: `data/kernel.config`, `data/iomem.txt`, `data/interrupts.txt`.
+
+## More
+
+- [Flashing from Linux](docs/flashing-on-linux.md): Heimdall fix, TWRP, and a warning about frozen images
+- [Kernel tests](docs/kernel-tests.md): one failed start, one untested build
+- [Storage fault](docs/storage-fault.md): unreliable eMMC reads
+
+## About this work
+
+Done on one phone in December 2026 with AI assistance (Claude Code). Nura (formerly postmarketOS) does not
+accept AI-assisted contributions, so please do not copy this text or code there.
+Kernel patches are GPL-2.0, like the kernel. No firmware or partition dumps are included.

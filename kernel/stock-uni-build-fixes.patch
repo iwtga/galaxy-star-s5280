@@ -1,0 +1,31 @@
+diff --git a/arch/arm/mach-sc8810/arch_asm.S b/arch/arm/mach-sc8810/arch_asm.S
+index f910755f..983a204e 100644
+--- a/arch/arm/mach-sc8810/arch_asm.S
++++ b/arch/arm/mach-sc8810/arch_asm.S
+@@ -15,6 +15,7 @@
+ #include <asm/assembler.h>
+ #include <asm/vfpmacros.h>
+ 
++	.fpu	neon
+ ENTRY(arch_init_neon)
+ 	mrc     p15, 0, r0, c1, c0, 2	/*read CACR into r1*/
+ 	orr      r0, r0, #(0xf << 20)    /*enable full access for p10 & p11*/
+diff --git a/arch/arm/mach-sc8810/pm_sc8810.c b/arch/arm/mach-sc8810/pm_sc8810.c
+index 2914ef88..60070881 100644
+--- a/arch/arm/mach-sc8810/pm_sc8810.c
++++ b/arch/arm/mach-sc8810/pm_sc8810.c
+@@ -197,9 +197,12 @@ static void restore_reset_vector(void)
+ 	hw_raw_irqs_disabled_flags(_flags);	\
+ })
+ 
+-u32 __attribute__ ((naked)) sc8810_read_cpsr(void)
++u32 sc8810_read_cpsr(void)
+ {
+-	__asm__ __volatile__("mrs r0, cpsr\nbx lr");
++	u32 cpsr;
++
++	__asm__ __volatile__("mrs %0, cpsr" : "=r" (cpsr));
++	return cpsr;
+ }
+ 
+ /*make sure adb ahb and audio is complete shut down.*/
