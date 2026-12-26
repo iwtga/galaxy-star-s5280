@@ -1,0 +1,56 @@
+   2:          1  irq-sprd
+   3:          5  irq-sprd  serial
+   6:     108092  irq-sprd  gptimer1
+  10:         10  irq-sprd  sprd-keypad
+  11:      24760  irq-sprd  sc8810-i2c, sc8810-i2c
+  14:      11700  irq-sprd  sc8810-i2c, sc8810-i2c
+  21:       1297  irq-sprd  sprd-dma
+  23:          0  irq-sprd  VSP
+  25:      29858  irq-sprd  mali_mmu_irq_handlers, mali_gp_irq_handlers, mali_mmu_irq_handlers, mali_pp_irq_handlers
+  26:        680  irq-sprd  dwc_otg
+  29:       9995  irq-sprd  LCDC
+  30:         26  irq-sprd  mmc1
+  31:     132180  irq-sprd  mmc0
+  34:         11   irq-ANA  sprd_rtc
+  39:          0  irq-d-eic  headset detect
+  40:          0  irq-d-eic  sprd-battery
+  72:       1239  irq-d-gpio  bcmsdh_sdmmc
+  90:          1  irq-d-gpio  headset button
+  99:       4758  irq-d-gpio  ist30xx_ts
+ 104:          0  irq-d-gpio  MXDSPIIRQ
+ 107:          1  irq-d-gpio  stc3115 low bat det irq
+ 129:          1  irq-d-gpio  lcdc
+ 174:          0  irq-d-gpio  rt9532_PGB
+ 176:          0  irq-d-gpio  sd card detect
+ 182:          1  irq-d-gpio  rt9532_CHGSB
+ 201:          1  irq-a-eic  usb detect
+ 202:          0  irq-a-eic  powerkey
+ 512:          8      XIRQ  _nkcontrol_module_init+0x88\0xe0, vaudio_snd_probe+0x158\0x478, veth_module_init+0x38\0x690, vbpipe_module_init+0x468\0x538
+ 513:          2      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 514:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 515:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 516:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 517:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 518:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 519:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 520:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 521:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 522:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 525:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 526:          0      XIRQ  ex_xirq_attach.constprop.4+0x38\0x80
+ 527:          0      XIRQ  veth_module_init+0x608\0x690
+ 528:          0      XIRQ  veth_module_init+0x55c\0x690
+ 529:          0      XIRQ  veth_module_init+0x608\0x690
+ 530:          0      XIRQ  veth_module_init+0x55c\0x690
+ 531:          0      XIRQ  veth_module_init+0x608\0x690
+ 532:          0      XIRQ  veth_module_init+0x55c\0x690
+ 533:          0      XIRQ  vaudio_snd_probe+0x280\0x478
+ 534:          0      XIRQ  vaudio_snd_probe+0x2f0\0x478
+ 535:          0      XIRQ  vaudio_snd_probe+0x280\0x478
+ 536:          0      XIRQ  vaudio_snd_probe+0x2f0\0x478
+ 537:          0      XIRQ  vaudio_snd_probe+0x280\0x478
+ 538:          0      XIRQ  vaudio_snd_probe+0x2f0\0x478
+ 539:          0      XIRQ  vaudio_snd_probe+0x280\0x478
+ 540:          0      XIRQ  vaudio_snd_probe+0x2f0\0x478
+ 541:          1      XIRQ  vaudio_snd_probe+0x414\0x478
+ 542:         68      XIRQ  serial_open+0x1d4\0x2a0

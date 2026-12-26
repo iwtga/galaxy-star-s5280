@@ -1,0 +1,30 @@
+00201000-002e6fff : System RAM
+00300000-003fffff : System RAM
+00460000-0047ffff : System RAM
+004e0000-004fefff : System RAM
+012cf000-0fffffff : System RAM
+  04532000-04b63fff : Kernel text
+  04b64000-04e0db77 : Kernel data
+8e002000-8e002fff : bcmdhd_wlan.1
+a0010000-a0010097 : Mali-300 GP
+a0011000-a001102f : Mali-300 L2 cache
+a0012000-a001200f : Mali-300 PMU
+a0013000-a0013023 : Mali-300 MMU for GP
+a0014000-a0014023 : Mali-300 MMU for PP
+a0018000-a00190ef : Mali-300 PP
+e0000000-efffffff : System RAM
+  e0002000-e0002fff : sprd_dcam.0
+  e0006000-e0006fff : sdio0_res
+  e0007000-e0007fff : sdio1_res
+  e0008000-e0008fff : lcd_res
+  e0010000-e0017fff : sprd-nand
+  e0024000-e0024fff : serial_res
+  e0025000-e0025fff : serial_res
+  e0028000-e0028fff : i2c0_res
+  e0029000-e0029fff : i2c1_res
+  e002a000-e002afff : i2c2_res
+  e002b000-e002bfff : i2c3_res
+  e0036000-e0036fff : serial_res
+  e0039000-e0039fff : sprd_spi.0
+  e003a000-e003afff : sprd_spi.1
+  e003c000-e013bfff : dwc_otg.0
