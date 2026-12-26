@@ -6,6 +6,8 @@ $B mount -t proc proc /proc; $B mount -t sysfs sysfs /sys
 $B mount -t tmpfs -o mode=1777 tmpfs /tmp; $B mount -t devpts devpts /dev/pts
 $B --install -s /bin
 export PATH=/bin
+# Drop packets that claim an address belonging to another interface.
+for i in all default; do echo 1 > /proc/sys/net/ipv4/conf/$i/rp_filter; done
 hostname galaxystar; ifconfig lo up
 date +%s > /tmp/boot; echo 60 > /tmp/minutes      # back to Android after this many minutes, 0 = never
 U=/sys/class/android_usb/android0

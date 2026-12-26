@@ -1,0 +1,40 @@
+#!/bin/sh
+# wifi on | scan | join | status | off. Settings live in RAM only and are gone after a restart.
+W="wpa_cli -p /tmp/wpa -i wlan0"
+up() {
+  [ -d /sys/class/net/wlan0 ] || {
+    # Broadcom's firmware cannot be shipped, so copy it from this phone's system partition, mounted read-only.
+    mkdir -p /tmp/sys /tmp/fw
+    mount -t ext4 -o ro,noload /dev/mmcblk0p21 /tmp/sys || return 1
+    cp /tmp/sys/etc/wifi/bcmdhd_sta.bin /tmp/sys/etc/wifi/nvram_net.txt /tmp/fw/; r=$?
+    umount /tmp/sys; [ $r = 0 ] || { echo "Wi-Fi firmware not found on this phone"; return 1; }
+    insmod /lib/dhd.ko firmware_path=/tmp/fw/bcmdhd_sta.bin nvram_path=/tmp/fw/nvram_net.txt || return 1
+    sleep 2
+  }
+  # The driver falls back to one fixed address on every phone; use a random private one for this session.
+  [ -f /tmp/mac ] || { hexdump -n 5 -e '5/1 ":%02x"' /dev/urandom | sed 's/^/02/' > /tmp/mac; ifconfig wlan0 hw ether "$(cat /tmp/mac)"; }
+  ifconfig wlan0 up || return 1
+  pidof wpa_supplicant > /dev/null || {
+    [ -f /tmp/wpa.conf ] || (umask 077; echo 'ctrl_interface=/tmp/wpa' > /tmp/wpa.conf)
+    wpa_supplicant -D nl80211 -i wlan0 -c /tmp/wpa.conf > /tmp/wpa.log 2>&1 &
+    sleep 2
+  }
+}
+down() { for p in udhcpc wpa_supplicant; do pidof $p > /dev/null && killall $p; done; sleep 1; ifconfig wlan0 down 2> /dev/null; }
+case $1 in
+  on) up && echo "Wi-Fi is on. Next: wifi scan, wifi join";;
+  scan) up || exit 1; $W scan > /dev/null; sleep 6; $W scan_results | awk -F'\t' '/^..:/{printf "%4d dBm  %s\n", $3, $5}';;
+  join)
+    printf 'Network name: '; read -r n; printf 'Password: '; stty -echo; read -r p; stty echo; echo
+    [ ${#p} -ge 8 ] || { echo "The password must have at least 8 characters."; exit 1; }
+    down; (umask 077; { echo 'ctrl_interface=/tmp/wpa'; wpa_passphrase "$n" "$p" | grep -v '^[[:space:]]*#'; } > /tmp/wpa.conf); p=
+    up || exit 1
+    for i in $(seq 20); do $W status | grep -q '^wpa_state=COMPLETED' && break; sleep 1; done
+    $W status | grep -q '^wpa_state=COMPLETED' || { echo "Could not join. Check the name and password, then try again."; exit 1; }
+    udhcpc -i wlan0 -s /etc/udhcpc -t 8 -n -q > /dev/null 2>&1 || { echo "Joined, but the router gave no address."; exit 1; }
+    udhcpc -i wlan0 -s /etc/udhcpc -b > /dev/null 2>&1
+    wifi status;;
+  status) $W status 2> /dev/null | grep -E '^(wpa_state|ssid|ip_address)=' || echo "Wi-Fi is off";;
+  off) down; rm -f /tmp/wpa.conf; echo "Wi-Fi is off";;
+  *) echo "usage: wifi on|scan|join|status|off";;
+esac

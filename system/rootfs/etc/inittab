@@ -4,4 +4,4 @@ ttyGS0::respawn:/bin/sh -l
 ::respawn:/bin/status
 ::respawn:/bin/keys
 ::respawn:/bin/udhcpd -f /tmp/udhcpd.conf
-::respawn:/bin/httpd -f -p 10.52.80.1:80 -h /www
+::respawn:/bin/httpd -f -p 10.52.80.1:80 -h /www -c /etc/httpd.conf

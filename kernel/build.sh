@@ -15,5 +15,6 @@ docker run --rm --network none --user "$(id -u):$(id -g)" -v "$W/src:/src:ro" -v
     "CONFIG_LOCALVERSION=\"-s5280test\"" "# CONFIG_LOCALVERSION_AUTO is not set" >> /out/.config
   yes "" | make -s O=/out oldconfig > /dev/null
   make O=/out -j"$(nproc)" Image > /out/build.log 2>&1 || { grep -E "rror:|\*\*\*" /out/build.log; exit 1; }
+  make O=/out -j"$(nproc)" M=drivers/net/wireless/bcmdhd modules > /out/wifi.log 2>&1 || { grep -E "rror" /out/wifi.log; exit 1; }
   arm-linux-gnueabi-gcc -std=gnu99 -march=armv7-a -mthumb -Os -static -w -o /out/test-init /init.c'
 python3 -I "$HERE/../testkit/mkimg.py" "$W/out/arch/arm/boot/Image" "$W/out/test-init" "$W/test.img"
