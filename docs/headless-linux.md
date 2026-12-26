@@ -20,7 +20,7 @@ ANDROID_SERIAL=<serial> ./testkit/test_kernel.sh /tmp/star/linux.img
 
 | From the computer | What it does |
 |---|---|
-| `picocom /dev/ttyACM0` | root shell (the port number may differ) |
+| `./testkit/shell.py` | root shell; Ctrl+] leaves |
 | http://10.52.80.1 | status page |
 | `curl http://10.52.80.1/cgi-bin/status` | the same as JSON |
 | `uptime \| curl --data-binary @- http://10.52.80.1/cgi-bin/say` | show text on the phone's screen |
