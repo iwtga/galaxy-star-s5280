@@ -1,21 +1,69 @@
-# Kernel tests
+# Running a self-built kernel on the GT-S5280
 
-| | Test 1 | Test 2 |
+A kernel built from source starts on this phone, with screen console, eMMC and USB working.
+It is Samsung's vendor kernel (3.0.8) with small fixes, not mainline Linux. Tested on one phone.
+
+## What was needed
+
+| Problem | Fix |
+|---|---|
+| Freeze early in boot when built with gcc 4.7 | `-mno-unaligned-access` in `arch/arm/Makefile` |
+| Console text full of gaps | Flush the framebuffer from the CPU caches in `sprd_lcdc_refresh()` |
+| Two build errors with this compiler | `.fpu neon` in `arch_asm.S`; normal return in `sc8810_read_cpsr()` |
+
+All are in `kernel/stock-uni.patch`. The same source and config froze without the compiler flag and started
+every time with it. Console output appears only after a pan (`echo 0,0 > /sys/class/graphics/fb0/pan`),
+because the panel keeps its last picture until refreshed.
+
+## Try it
+
+You need Linux, git, docker, adb, Heimdall 2.0.2, Python 3 and a phone running stock Android with USB debugging.
+
+```
+gcc -shared -fPIC -o tools/noreset.so tools/noreset.c -l:libusb-1.0.so.0 -ldl
+kernel/build.sh ~/s5280-build
+ANDROID_SERIAL=<serial> testkit/test_kernel.sh ~/s5280-build/test.img
+echo dmesg | testkit/tsh.py
+```
+
+This overwrites the RECOVERY partition; stock Android restores its own recovery on a later normal boot.
+The phone returns to Android after 150 seconds. **Keep the stock recovery image and working buttons at hand.**
+
+## Results
+
+| Source | Flag | Result |
 |---|---|---|
-| Source | `mint2g/kernel_mint2g` at `6e0493ff` | `mint2g/kernel_legacy_stock`, branch `stock-uni` |
-| Version | 3.0.101 | 3.0.8 |
-| Config | `mint2g_defconfig` + `kernel/test.fragment` | the phone's own config + the same options |
-| Compiler | Ubuntu 14.04 gcc 4.7.3 (`kernel/Dockerfile`) | same |
-| Result | **Froze at the model-number screen, no USB** | **Built, never run** |
+| `mint2g/kernel_legacy_stock`, `stock-uni` at `7ff84174` (3.0.8) | no | froze, watchdog returned the phone |
+| same | yes | **starts** |
+| `mint2g/kernel_mint2g` at `6e0493ff` (3.0.101) | no | froze |
+| same, plus an early watchdog | yes | **froze before the watchdog was armed; needed Download mode** |
 
-Test 1 was started from RECOVERY with a small ramdisk (`kernel/test-init.sh`) that should have rebooted
-after 5 minutes. It did not, so it probably froze before or very early in user space. No log was captured
-and the cause is unknown.
+Do not test the 3.0.101 source from RECOVERY as it is. The cause of its freeze is unknown. The old postmarketOS
+port linked to that commit and was also reported stuck at the logo; whether the cause is the same is not known.
 
-Settings in test 1 that differ from both kernels known to start on this phone (stock and TWRP), and that
-seem worth checking first: `CMDLINE_FROM_BOOTLOADER` off / `CMDLINE_EXTEND` on, and `ANDROID_RAM_CONSOLE` on.
+Under the working kernel, the `ist30xx` touch and `k3dh` accelerometer drivers register input devices, but touch
+and motion data were not tested. Wi-Fi, sound, camera and modem were not tested.
 
-The old postmarketOS port linked to this same commit and was also reported stuck at the bootloader logo.
-Whether the cause is the same is not known.
+## Watchdog: getting back without buttons
 
-The patches in `kernel/` only fix build errors with this compiler.
+The "start recovery" request can survive removing the battery, so a frozen image traps the phone. The patch asks
+for a normal boot and arms the PMIC watchdog in the board's `init_early`:
+
+| Address | Value | Meaning |
+|---|---|---|
+| `0xffff7f24` | `0` | clear upload mode |
+| `0xffff7f30` | `0x12345678` | do not enter charging mode |
+| `0xffff7f34` | `0x12345670` | next boot is normal |
+| `0x82000600` | set bits 2, 8, 10 | enable watchdog clocks |
+| `0x82000060` | `0xE551` | unlock |
+| `0x82000044`, `0x82000040` | high, low 16 bits | timeout in 32768 Hz ticks |
+| `0x82000048` | set bit 1 | start |
+
+Set by hand to 10 s from a running system, it reset the phone after 10 s and Android started. It cannot help if a
+kernel freezes before `init_early`.
+
+## Boot details
+
+- The bootloader ignores the command line in the boot image and passes its own, including `root=/dev/ram0 rw init=/init`.
+- `sc8810_fixup()` in the board file renames its `console=` and appends `console=ttyS1,115200n8`.
+- Kernel text is at physical `0x04508000`, virtual `0xc4508000`.

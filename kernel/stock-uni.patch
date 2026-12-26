@@ -1,0 +1,116 @@
+diff --git a/arch/arm/Makefile b/arch/arm/Makefile
+index db384eb1..3a8ed4d5 100644
+--- a/arch/arm/Makefile
++++ b/arch/arm/Makefile
+@@ -35,6 +35,9 @@ endif
+ OBJCOPYFLAGS	:=-O binary -R .comment -S
+ GZFLAGS		:=-9
+ #KBUILD_CFLAGS	+=-pipe
++# gcc >= 4.7 emits unaligned accesses for ARMv7 by default, which this kernel does not expect
++KBUILD_CFLAGS	+=$(call cc-option,-mno-unaligned-access,)
++
+ # Explicitly specifiy 32-bit ARM ISA since toolchain default can be -mthumb:
+ KBUILD_CFLAGS	+=$(call cc-option,-marm,)
+ 
+diff --git a/arch/arm/mach-sc8810/arch_asm.S b/arch/arm/mach-sc8810/arch_asm.S
+index f910755f..983a204e 100644
+--- a/arch/arm/mach-sc8810/arch_asm.S
++++ b/arch/arm/mach-sc8810/arch_asm.S
+@@ -15,6 +15,7 @@
+ #include <asm/assembler.h>
+ #include <asm/vfpmacros.h>
+ 
++	.fpu	neon
+ ENTRY(arch_init_neon)
+ 	mrc     p15, 0, r0, c1, c0, 2	/*read CACR into r1*/
+ 	orr      r0, r0, #(0xf << 20)    /*enable full access for p10 & p11*/
+diff --git a/arch/arm/mach-sc8810/board-mint/board.c b/arch/arm/mach-sc8810/board-mint/board.c
+index c4f68bb4..b0197803 100755
+--- a/arch/arm/mach-sc8810/board-mint/board.c
++++ b/arch/arm/mach-sc8810/board-mint/board.c
+@@ -1010,8 +1010,10 @@ static void __init sc8810_fixup(struct machine_desc *desc, struct tag *tag,
+ #endif
+ }
+ 
++extern void sprd_failsafe_watchdog(unsigned int sec);
+ static void __init sc8810_init_early(void)
+ {
++	sprd_failsafe_watchdog(170);
+ 	/* earlier init request than irq and timer */
+ 	sc8810_clock_init();
+ 
+diff --git a/arch/arm/mach-sc8810/pm_sc8810.c b/arch/arm/mach-sc8810/pm_sc8810.c
+index 2914ef88..60070881 100644
+--- a/arch/arm/mach-sc8810/pm_sc8810.c
++++ b/arch/arm/mach-sc8810/pm_sc8810.c
+@@ -197,9 +197,12 @@ static void restore_reset_vector(void)
+ 	hw_raw_irqs_disabled_flags(_flags);	\
+ })
+ 
+-u32 __attribute__ ((naked)) sc8810_read_cpsr(void)
++u32 sc8810_read_cpsr(void)
+ {
+-	__asm__ __volatile__("mrs r0, cpsr\nbx lr");
++	u32 cpsr;
++
++	__asm__ __volatile__("mrs %0, cpsr" : "=r" (cpsr));
++	return cpsr;
+ }
+ 
+ /*make sure adb ahb and audio is complete shut down.*/
+diff --git a/arch/arm/mach-sc8810/watchdog.c b/arch/arm/mach-sc8810/watchdog.c
+index b52115ef..25ea1744 100644
+--- a/arch/arm/mach-sc8810/watchdog.c
++++ b/arch/arm/mach-sc8810/watchdog.c
+@@ -16,6 +16,7 @@
+ #include <mach/watchdog.h>
+ #include <mach/adi.h>
+ #include <linux/string.h>
++#include <linux/io.h>
+ #include <asm/bitops.h>
+ 
+ #define WDG_BASE            (SPRD_MISC_BASE + 0x40)
+@@ -98,3 +99,19 @@ void sprd_turnoff_watchdog(void)
+ 	sci_adi_clr(WDG_CTRL, WDG_INT_EN_BIT);
+ 	sci_adi_raw_write(WDG_LOCK, (uint16_t) (~WDG_UNLOCK_KEY));
+ }
++
++/* Test builds: request a normal boot, then let the PMIC watchdog reset the phone after `sec` seconds. */
++void sprd_failsafe_watchdog(unsigned int sec)
++{
++	uint32_t ticks = sec * WDG_CLK;
++
++	__raw_writel(0, SPRD_IRAM_BASE + 0x3f24);		/* no upload mode */
++	__raw_writel(0x12345678, SPRD_IRAM_BASE + 0x3f30);	/* SPRD_INFORM2: no charging mode */
++	__raw_writel(0x12345670, SPRD_IRAM_BASE + 0x3f34);	/* SPRD_INFORM3: normal boot */
++	sci_adi_set(ANA_AGEN, AGEN_WDG_EN | AGEN_RTC_ARCH_EN | AGEN_RTC_WDG_EN);
++	sci_adi_raw_write(WDG_LOCK, WDG_UNLOCK_KEY);
++	sci_adi_clr(WDG_CTRL, WDG_INT_EN_BIT);
++	WDG_LOAD_TIMER_VALUE(ticks);
++	sci_adi_set(WDG_CTRL, WDG_CNT_EN_BIT);
++	sci_adi_raw_write(WDG_LOCK, (uint16_t) (~WDG_UNLOCK_KEY));
++}
+diff --git a/drivers/video/spreadtrum/lcdc.c b/drivers/video/spreadtrum/lcdc.c
+index 1bef3737..a788c606 100644
+--- a/drivers/video/spreadtrum/lcdc.c
++++ b/drivers/video/spreadtrum/lcdc.c
+@@ -11,6 +11,8 @@
+  * GNU General Public License for more details.
+  */
+ 
++#include <asm/cacheflush.h>
++#include <asm/outercache.h>
+ #include <linux/workqueue.h>
+ #include <linux/spinlock.h>
+ #include <linux/clk.h>
+@@ -311,6 +313,10 @@ static int32_t sprd_lcdc_refresh (struct sprdfb_device *dev)
+ 	down(&lcdc.overlay_lock);
+ #endif
+ 
++	/* The console draws through a cached mapping; write it out before the controller reads it. */
++	__cpuc_flush_dcache_area(fb->screen_base, fb->fix.smem_len);
++	outer_clean_range(fb->fix.smem_start, fb->fix.smem_start + fb->fix.smem_len);
++
+ 	lcdc.vsync_done = 0;
+ 
+ #ifdef LCD_UPDATE_PARTLY
