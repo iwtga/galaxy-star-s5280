@@ -1,16 +1,29 @@
 # Flashing the GT-S5280 from Linux
 
-Tested on one phone with Heimdall 2.0.2. At your own risk.
+**Problem:** Heimdall can reset the phone's USB connection before the handshake. This phone's bootloader stops
+answering after that, and Heimdall reports `Protocol initialisation failed`.
 
-**Problem:** Heimdall fails with `Protocol initialisation failed`. On this phone the bootloader stopped
-answering after Heimdall's USB reset.
+Read-only `print-pit` tests on one phone, one run each, except that the packaged version failed three times:
 
-**Fix:** `tools/noreset.c` replaces that reset with normal serial setup.
+| Heimdall | System | Resets? | Handshake |
+|---|---|---|---|
+| packaged 2.0.2-2build2 | Linux Mint 22.3 | yes | fails |
+| current git (`8f3044d`) | Linux Mint 22.3 | no | **works** |
+| current git | Ubuntu 24.04 (container) | yes | fails |
+| current git with `--no-usb-reset` | Ubuntu 24.04 (container) | no | **works** |
+
+**Fix, in order of preference:**
+
+1. Not on Ubuntu itself: build current [Heimdall](https://git.sr.ht/~grimler/Heimdall). It resets only on Ubuntu.
+2. On Ubuntu: build it with `heimdall/0001-add-no-usb-reset.patch` and pass `--no-usb-reset`. Not part of Heimdall.
+3. Keep the packaged version and preload `tools/noreset.c`, which skips the reset (the scripts here do this):
 
 ```
 gcc -shared -fPIC -o noreset.so noreset.c -l:libusb-1.0.so.0 -ldl
 LD_PRELOAD=./noreset.so heimdall print-pit --no-reboot
 ```
+
+An earlier version of this page did not say that current Heimdall already works on most distributions.
 
 - Each start of Download mode accepts one handshake. Use `--resume` for later commands, or start it again.
 - Replugging the cable does not restart Download mode; removing the battery does.

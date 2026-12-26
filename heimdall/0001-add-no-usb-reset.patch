@@ -1,0 +1,235 @@
+From abb64e53ec425c2ac7898666b64aa9bfe3329926 Mon Sep 17 00:00:00 2001
+From: iwtga <59861270+iwtga@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 23:23:36 +0530
+Subject: [PATCH] heimdall: add --no-usb-reset
+
+On Ubuntu the device is reset before the handshake. As commit
+62368ad ("BridgeManager: only libusb_reset_device on ubuntu") notes,
+some devices stop responding after that, and there is no way to
+detect them. Ubuntu users with such a device currently have no
+workaround.
+
+Add a --no-usb-reset flag to the actions that open a session. The
+default behaviour is unchanged.
+
+Tested with print-pit on a Samsung GT-S5280 (Spreadtrum SC8810),
+one run each:
+
+  Linux Mint 22.3, unmodified:          no reset, handshake ok
+  Ubuntu 24.04 container, unmodified:   reset, handshake fails
+  Ubuntu 24.04 container, this option:  no reset, handshake ok
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ heimdall/source/BridgeManager.cpp       | 3 ++-
+ heimdall/source/BridgeManager.h         | 8 ++++++++
+ heimdall/source/ClosePcScreenAction.cpp | 7 ++++++-
+ heimdall/source/DownloadPitAction.cpp   | 7 ++++++-
+ heimdall/source/FlashAction.cpp         | 8 +++++++-
+ heimdall/source/PrintPitAction.cpp      | 7 ++++++-
+ 6 files changed, 35 insertions(+), 5 deletions(-)
+
+diff --git a/heimdall/source/BridgeManager.cpp b/heimdall/source/BridgeManager.cpp
+index 7337aab..0e29163 100644
+--- a/heimdall/source/BridgeManager.cpp
++++ b/heimdall/source/BridgeManager.cpp
+@@ -323,7 +323,7 @@ bool BridgeManager::InitialiseProtocol(void)
+ 	memset(dataBuffer + 4, 0, 1);
+ 
+ #ifdef OS_LINUX
+-	if (IsUbuntu())
++	if (usbReset && IsUbuntu())
+ 	{
+ 		Interface::Print("Resetting device...\n");
+ 		if (libusb_reset_device(deviceHandle))
+@@ -375,6 +375,7 @@ BridgeManager::BridgeManager(bool verbose, bool waitForDevice)
+ {
+ 	this->verbose = verbose;
+ 	this->waitForDevice = waitForDevice;
++	usbReset = true;
+ 
+ 	libusbContext = nullptr;
+ 	deviceHandle = nullptr;
+diff --git a/heimdall/source/BridgeManager.h b/heimdall/source/BridgeManager.h
+index 55819b3..ee311de 100644
+--- a/heimdall/source/BridgeManager.h
++++ b/heimdall/source/BridgeManager.h
+@@ -110,6 +110,7 @@ namespace Heimdall
+ 
+ 			bool verbose;
+ 			bool waitForDevice;
++			bool usbReset;
+ 
+ 			libusb_context *libusbContext;
+ 			libusb_device_handle *deviceHandle;
+@@ -167,6 +168,13 @@ namespace Heimdall
+ 			bool SendFile(FILE *file, unsigned int destination, unsigned int deviceType, unsigned int fileIdentifier = 0xFFFFFFFF) const;
+ 
+ 			void SetUsbLogLevel(UsbLogLevel usbLogLevel);
++
++			// Whether the device may be reset before the handshake.
++			void SetUsbReset(bool usbReset)
++			{
++				this->usbReset = usbReset;
++			}
++
+ #ifdef OS_LINUX
+ 			bool IsUbuntu(void);
+ #endif
+diff --git a/heimdall/source/ClosePcScreenAction.cpp b/heimdall/source/ClosePcScreenAction.cpp
+index 6db1110..665f5b4 100644
+--- a/heimdall/source/ClosePcScreenAction.cpp
++++ b/heimdall/source/ClosePcScreenAction.cpp
+@@ -31,10 +31,13 @@ using namespace Heimdall;
+ const char *ClosePcScreenAction::usage = "Action: close-pc-screen\n\
+ Arguments: [--verbose] [--no-reboot] [--resume] [--stdout-errors]\n\
+            [--usb-log-level <none/error/warning/debug>]\n\
++           [--no-usb-reset]\n\
+ Description: Attempts to get rid off the \"connect phone to PC\" screen.\n\
+ Note: --no-reboot causes the device to remain in download mode after the action\n\
+       is completed. If you wish to perform another action whilst remaining in\n\
+-      download mode, then the following action must specify the --resume flag.\n";
++      download mode, then the following action must specify the --resume flag.\n\
++Note: --no-usb-reset skips the USB reset that is done before the handshake on\n\
++      Ubuntu. Some devices stop responding after it.\n";
+ 
+ int ClosePcScreenAction::Execute(int argc, char **argv)
+ {
+@@ -46,6 +49,7 @@ int ClosePcScreenAction::Execute(int argc, char **argv)
+ 	argumentTypes["verbose"] = kArgumentTypeFlag;
+ 	argumentTypes["stdout-errors"] = kArgumentTypeFlag;
+ 	argumentTypes["usb-log-level"] = kArgumentTypeString;
++	argumentTypes["no-usb-reset"] = kArgumentTypeFlag;
+ 
+ 	Arguments arguments(argumentTypes);
+ 
+@@ -106,6 +110,7 @@ int ClosePcScreenAction::Execute(int argc, char **argv)
+ 
+ 	BridgeManager *bridgeManager = new BridgeManager(verbose, false);
+ 	bridgeManager->SetUsbLogLevel(usbLogLevel);
++	bridgeManager->SetUsbReset(arguments.GetArgument("no-usb-reset") == nullptr);
+ 
+ 	if (bridgeManager->Initialise(resume) != BridgeManager::kInitialiseSucceeded || !bridgeManager->BeginSession())
+ 	{
+diff --git a/heimdall/source/DownloadPitAction.cpp b/heimdall/source/DownloadPitAction.cpp
+index d1204c4..32d0783 100644
+--- a/heimdall/source/DownloadPitAction.cpp
++++ b/heimdall/source/DownloadPitAction.cpp
+@@ -34,12 +34,15 @@ using namespace Heimdall;
+ const char *DownloadPitAction::usage = "Action: download-pit\n\
+ Arguments: --output <filename> [--verbose] [--no-reboot] [--stdout-errors]\n\
+     [--wait] [--usb-log-level <none/error/warning/debug>]\n\
++    [--no-usb-reset]\n\
+ Description: Downloads the connected device's PIT file to the specified\n\
+     output file. If --wait is used Heimdall waits until a compatible device is\n\
+     connected.\n\
+ Note: --no-reboot causes the device to remain in download mode after the action\n\
+       is completed. If you wish to perform another action whilst remaining in\n\
+-      download mode, then the following action must specify the --resume flag.\n";
++      download mode, then the following action must specify the --resume flag.\n\
++Note: --no-usb-reset skips the USB reset that is done before the handshake on\n\
++      Ubuntu. Some devices stop responding after it.\n";
+ 
+ int DownloadPitAction::Execute(int argc, char **argv)
+ {
+@@ -53,6 +56,7 @@ int DownloadPitAction::Execute(int argc, char **argv)
+ 	argumentTypes["wait"] = kArgumentTypeFlag;
+ 	argumentTypes["stdout-errors"] = kArgumentTypeFlag;
+ 	argumentTypes["usb-log-level"] = kArgumentTypeString;
++	argumentTypes["no-usb-reset"] = kArgumentTypeFlag;
+ 
+ 	Arguments arguments(argumentTypes);
+ 
+@@ -135,6 +139,7 @@ int DownloadPitAction::Execute(int argc, char **argv)
+ 
+ 	BridgeManager *bridgeManager = new BridgeManager(verbose, waitForDevice);
+ 	bridgeManager->SetUsbLogLevel(usbLogLevel);
++	bridgeManager->SetUsbReset(arguments.GetArgument("no-usb-reset") == nullptr);
+ 
+ 	if (bridgeManager->Initialise(resume) != BridgeManager::kInitialiseSucceeded || !bridgeManager->BeginSession())
+ 	{
+diff --git a/heimdall/source/FlashAction.cpp b/heimdall/source/FlashAction.cpp
+index c2aa92b..0aff023 100644
+--- a/heimdall/source/FlashAction.cpp
++++ b/heimdall/source/FlashAction.cpp
+@@ -44,10 +44,12 @@ Arguments:\n\
+     [--<partition identifier> <filename> ...]\n\
+     [--pit <filename>] [--verbose] [--no-reboot] [--resume] [--stdout-errors]\n\
+     [--usb-log-level <none/error/warning/debug>] [--skip-size-check] [--wait]\n\
++    [--no-usb-reset]\n\
+   or:\n\
+     --repartition --pit <filename> [--<partition name> <filename> ...]\n\
+     [--<partition identifier> <filename> ...] [--verbose] [--no-reboot]\n\
+     [--resume] [--stdout-errors] [--usb-log-level <none/error/warning/debug>]\n\
++    [--no-usb-reset]\n\
+     [--tflash] [--skip-size-check] [--wait]\n\
+ Description: Flashes one or more firmware files to your phone. Partition names\n\
+     (or identifiers) can be obtained by executing the print-pit action.\n\
+@@ -58,7 +60,9 @@ Note: --no-reboot causes the device to remain in download mode after the action\
+       is completed. If you wish to perform another action whilst remaining in\n\
+       download mode, then the following action must specify the --resume flag.\n\
+ WARNING: If you're repartitioning it's strongly recommended you specify\n\
+-        all files at your disposal.\n";
++        all files at your disposal.\n\
++Note: --no-usb-reset skips the USB reset that is done before the handshake on\n\
++      Ubuntu. Some devices stop responding after it.\n";
+ 
+ struct PartitionFile
+ {
+@@ -479,6 +483,7 @@ int FlashAction::Execute(int argc, char **argv)
+ 	argumentTypes["verbose"] = kArgumentTypeFlag;
+ 	argumentTypes["stdout-errors"] = kArgumentTypeFlag;
+ 	argumentTypes["usb-log-level"] = kArgumentTypeString;
++	argumentTypes["no-usb-reset"] = kArgumentTypeFlag;
+ 	argumentTypes["wait"] = kArgumentTypeFlag;
+ 	argumentTypes["tflash"] = kArgumentTypeFlag;
+ 	argumentTypes["skip-size-check"] = kArgumentTypeFlag;
+@@ -590,6 +595,7 @@ int FlashAction::Execute(int argc, char **argv)
+ 
+ 	BridgeManager *bridgeManager = new BridgeManager(verbose, waitForDevice);
+ 	bridgeManager->SetUsbLogLevel(usbLogLevel);
++	bridgeManager->SetUsbReset(arguments.GetArgument("no-usb-reset") == nullptr);
+ 
+ 	if (bridgeManager->Initialise(resume) != BridgeManager::kInitialiseSucceeded || !bridgeManager->BeginSession())
+ 	{
+diff --git a/heimdall/source/PrintPitAction.cpp b/heimdall/source/PrintPitAction.cpp
+index b1a650c..48f2095 100644
+--- a/heimdall/source/PrintPitAction.cpp
++++ b/heimdall/source/PrintPitAction.cpp
+@@ -35,13 +35,16 @@ using namespace Heimdall;
+ const char *PrintPitAction::usage = "Action: print-pit\n\
+ Arguments: [--file <filename>] [--verbose] [--no-reboot] [--stdout-errors]\n\
+     [--usb-log-level <none/error/warning/debug>] [--wait]\n\
++    [--no-usb-reset]\n\
+ Description: Prints the contents of a PIT file in a human readable format. If\n\
+     a filename is not provided then Heimdall retrieves the PIT file from the \n\
+     connected device. If --wait is used then Heimdall waits until a compatible\n\
+     device is connected.\n\
+ Note: --no-reboot causes the device to remain in download mode after the action\n\
+       is completed. If you wish to perform another action whilst remaining in\n\
+-      download mode, then the following action must specify the --resume flag.\n";
++      download mode, then the following action must specify the --resume flag.\n\
++Note: --no-usb-reset skips the USB reset that is done before the handshake on\n\
++      Ubuntu. Some devices stop responding after it.\n";
+ 
+ int PrintPitAction::Execute(int argc, char **argv)
+ {
+@@ -55,6 +58,7 @@ int PrintPitAction::Execute(int argc, char **argv)
+ 	argumentTypes["wait"] = kArgumentTypeFlag;
+ 	argumentTypes["stdout-errors"] = kArgumentTypeFlag;
+ 	argumentTypes["usb-log-level"] = kArgumentTypeString;
++	argumentTypes["no-usb-reset"] = kArgumentTypeFlag;
+ 
+ 	Arguments arguments(argumentTypes);
+ 
+@@ -161,6 +165,7 @@ int PrintPitAction::Execute(int argc, char **argv)
+ 
+ 		BridgeManager *bridgeManager = new BridgeManager(verbose, waitForDevice);
+ 		bridgeManager->SetUsbLogLevel(usbLogLevel);
++		bridgeManager->SetUsbReset(arguments.GetArgument("no-usb-reset") == nullptr);
+ 
+ 		if (bridgeManager->Initialise(resume) != BridgeManager::kInitialiseSucceeded || !bridgeManager->BeginSession())
+ 		{
+-- 
+2.43.0
+
