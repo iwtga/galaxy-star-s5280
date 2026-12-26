@@ -1,5 +1,9 @@
 # Samsung Galaxy Star (single SIM) GT-S5280: hardware notes
 
+<img src="images/console-working.jpg" width="300" alt="Galaxy Star showing text from a self-built Linux 3.0.8 kernel">
+
+*A self-built kernel running on the phone. [How to repeat it](docs/kernel-tests.md).*
+
 The hardware details were read from a stock phone over adb, without root. Items marked *unconfirmed* are inferred.
 
 | Item | Value |

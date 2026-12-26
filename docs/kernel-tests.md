@@ -15,6 +15,10 @@ All are in `kernel/stock-uni.patch`. The same source and config froze without th
 every time with it. Console output appears only after a pan (`echo 0,0 > /sys/class/graphics/fb0/pan`),
 because the panel keeps its last picture until refreshed.
 
+Before the cache flush, pixels still in the CPU cache showed as gaps:
+
+<img src="../images/console-before-cache-fix.jpg" width="240" alt="Console text with missing horizontal strips">
+
 ## Try it
 
 You need Linux, git, docker, adb, Heimdall 2.0.2, Python 3 and a phone running stock Android with USB debugging.
